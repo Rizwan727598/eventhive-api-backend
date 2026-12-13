@@ -1,24 +1,23 @@
-// Load .env into process.env (built into Node, no dotenv needed).
-// On Render/Railway there is no .env file: variables come from the dashboard.
-try {
-  process.loadEnvFile();
-} catch {
-  // no .env file, rely on real environment variables
-}
+import dotenv from "dotenv";
+import path from "path";
 
-const requiredKeys = ["DATABASE_URL", "JWT_SECRET", "JWT_EXPIRES_IN", "PORT"] as const;
+dotenv.config({
+  path: path.join(process.cwd(), ".env"),
+});
+
+const requiredKeys = ["DATABASE_URL", "JWT_SECRET", "JWT_EXPIRES_IN", "PORT"];
 
 const missing = requiredKeys.filter((key) => !process.env[key]?.trim());
 
 if (missing.length > 0) {
-  console.error(`Missing environment variables: ${missing.join(", ")}`);
-  console.error("Add them to your .env file (see .env.example) and start again.");
-  process.exit(1);
+  throw new Error(`Missing environment variables: ${missing.join(", ")}`);
 }
 
-export const env = {
-  DATABASE_URL: process.env.DATABASE_URL as string,
-  JWT_SECRET: process.env.JWT_SECRET as string,
-  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN as string,
-  PORT: Number(process.env.PORT),
+const config = {
+  database_url: process.env.DATABASE_URL as string,
+  jwt_secret: process.env.JWT_SECRET as string,
+  jwt_expires_in: process.env.JWT_EXPIRES_IN as string,
+  port: Number(process.env.PORT),
 };
+
+export default config;
