@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// each field's rule lives here once, create and update both use them
 const title = z
   .string({ error: "Title is required" })
   .trim()
@@ -21,7 +20,6 @@ const location = z
   .trim()
   .min(1, "Location is required");
 
-// past dates are allowed on purpose
 const date = z.iso.datetime({
   offset: true,
   error: "Date must be a valid ISO datetime",
@@ -33,8 +31,6 @@ const total_seats = z
   .positive("Total seats must be greater than 0")
   .max(2147483647, "Total seats is too large");
 
-// 19.99 * 100 is 1998.9999999999998 in JS, so "x * 100 is a whole number" wrongly fails 19.99.
-// toFixed(2) rounds to 2 decimals: if that is still the same number, it had at most 2 decimals.
 const price = z
   .number({ error: "Price must be a number" })
   .min(0, "Price cannot be negative")
@@ -43,7 +39,6 @@ const price = z
     message: "Price can have at most 2 decimal places",
   });
 
-// body for POST /api/v1/events (unknown keys are dropped)
 export const createEventSchema = z.object({
   title,
   description,
@@ -54,9 +49,6 @@ export const createEventSchema = z.object({
   price,
 });
 
-// body for PATCH /api/v1/events/:id
-// strict: unknown keys like available_seats or organizer_id -> 400
-// empty body -> 400 "At least one field is required"
 export const updateEventSchema = z
   .strictObject(
     {

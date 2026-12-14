@@ -120,7 +120,6 @@ const updateEventIntoDB = async (
   payload: TUpdateEventPayload,
   organizerId: number,
 ): Promise<TEvent> => {
-  // id "abc", "0", "-1" -> 400 "Invalid id"
   const id = parseId(eventId);
 
   const client = await pool.connect();
@@ -128,7 +127,6 @@ const updateEventIntoDB = async (
   try {
     await client.query("BEGIN");
 
-    // 1. Check whether the event exists (and lock it until we finish)
     const eventResult = await client.query<TEvent>(
       `
       SELECT * FROM events WHERE id = $1 FOR UPDATE
@@ -141,12 +139,10 @@ const updateEventIntoDB = async (
       throw new AppError(404, "Event not found");
     }
 
-    // 2. Only the organizer who created the event can update it
     if (event.organizer_id !== organizerId) {
       throw new AppError(403, "You are not the owner of this event");
     }
 
-    // 3. Build the SET part only from the fields that were sent
     const fields: string[] = [];
     const values: unknown[] = [];
 
@@ -157,7 +153,6 @@ const updateEventIntoDB = async (
       }
     }
 
-    // 4. If total_seats changed, available_seats = new total - sold tickets
     if (payload.total_seats !== undefined) {
       const soldResult = await client.query<{ sold: string }>(
         `
@@ -168,7 +163,6 @@ const updateEventIntoDB = async (
         [id],
       );
 
-      // pg gives SUM back as a string ("30"), so turn it into a number
       const sold = Number(soldResult.rows[0]?.sold ?? 0);
       const availableSeats = payload.total_seats - sold;
 
@@ -183,7 +177,6 @@ const updateEventIntoDB = async (
       fields.push(`available_seats = $${values.length}`);
     }
 
-    // 5. Update the event
     values.push(id);
     const result = await client.query<TEvent>(
       `
@@ -209,7 +202,6 @@ const deleteEventFromDB = async (
   eventId: string | undefined,
   organizerId: number,
 ): Promise<void> => {
-  // id "abc", "0", "-1" -> 400 "Invalid id"
   const id = parseId(eventId);
 
   const client = await pool.connect();
@@ -217,7 +209,6 @@ const deleteEventFromDB = async (
   try {
     await client.query("BEGIN");
 
-    // 1. Check whether the event exists (and lock it until we finish)
     const eventResult = await client.query<TEvent>(
       `
       SELECT * FROM events WHERE id = $1 FOR UPDATE
@@ -230,12 +221,10 @@ const deleteEventFromDB = async (
       throw new AppError(404, "Event not found");
     }
 
-    // 2. Only the organizer who created the event can delete it
     if (event.organizer_id !== organizerId) {
       throw new AppError(403, "You are not the owner of this event");
     }
 
-    // 3. Can't delete an event that still has confirmed bookings
     const bookingResult = await client.query<{ count: string }>(
       `
       SELECT COUNT(*) AS count
@@ -245,14 +234,12 @@ const deleteEventFromDB = async (
       [id],
     );
 
-    // pg gives COUNT back as a string ("2"), so turn it into a number
     const confirmedBookings = Number(bookingResult.rows[0]?.count ?? 0);
 
     if (confirmedBookings > 0) {
       throw new AppError(400, "Cannot delete event with confirmed bookings");
     }
 
-    // 4. Delete the event (cancelled bookings go with it by ON DELETE CASCADE)
     await client.query(
       `
       DELETE FROM events WHERE id = $1
