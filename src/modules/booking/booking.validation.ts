@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// body for POST /api/v1/bookings (unknown keys are dropped)
 export const createBookingSchema = z.object({
   event_id: z
     .number({ error: "Event id must be a number" })
