@@ -12,9 +12,6 @@ router.post(
   validateRequest(createBookingSchema),
   bookingController.createBooking,
 );
-router.get(
-  "/",
-  auth(USER_ROLE.attendee, USER_ROLE.organizer),
-  bookingController.getMyBookings,
-);
+router.get("/", auth(), bookingController.getMyBookings);
+router.patch("/:id/cancel", auth(), bookingController.cancelBooking);
 export const bookingRoute = router;

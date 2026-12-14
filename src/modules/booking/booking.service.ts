@@ -1,5 +1,6 @@
 import { pool } from "../../config/db.js";
 import AppError from "../../utils/AppError.js";
+import parseId from "../../utils/parseId.js";
 import type { TCreateBookingPayload } from "./booking.validation.js";
 
 type TBooking = {
@@ -150,7 +151,92 @@ const getMyBookingsFromDB = async (userId: number) => {
   });
 };
 
+const cancelBookingIntoDB = async (
+  bookingId: string | undefined,
+  userId: number,
+): Promise<TBooking> => {
+  // 1. Id must be a valid number
+  const id = parseId(bookingId);
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // 2. Check whether the booking exists (and lock it until we finish)
+    const bookingResult = await client.query<TBooking>(
+      `
+      SELECT * FROM bookings WHERE id = $1 FOR UPDATE
+      `,
+      [id],
+    );
+
+    const booking = bookingResult.rows[0];
+    if (!booking) {
+      throw new AppError(404, "Booking not found");
+    }
+
+    // 3. Only the user who booked can cancel
+    if (booking.attendee_id !== userId) {
+      throw new AppError(403, "You can only cancel your own booking");
+    }
+
+    // 4. Can't cancel twice
+    if (booking.status === "cancelled") {
+      throw new AppError(409, "Booking already cancelled");
+    }
+
+    // 5. Get the event (and lock it, because we change its seats)
+    const eventResult = await client.query<TBookingEvent>(
+      `
+      SELECT * FROM events WHERE id = $1 FOR UPDATE
+      `,
+      [booking.event_id],
+    );
+
+    const event = eventResult.rows[0];
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+
+    // 6. Can't cancel after the event date has passed
+    if (event.date.getTime() < Date.now()) {
+      throw new AppError(400, "Cannot cancel booking for a past event");
+    }
+
+    // 7. Mark the booking as cancelled (trigger refreshes updated_at)
+    const result = await client.query<TBooking>(
+      `
+      UPDATE bookings
+      SET status = 'cancelled'
+      WHERE id = $1
+      RETURNING *
+      `,
+      [id],
+    );
+
+    // 8. Seats go back up
+    await client.query(
+      `
+      UPDATE events
+      SET available_seats = available_seats + $1
+      WHERE id = $2
+      `,
+      [booking.tickets_booked, booking.event_id],
+    );
+
+    await client.query("COMMIT");
+    return result.rows[0] as TBooking;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const bookingService = {
   createBookingIntoDB,
   getMyBookingsFromDB,
+  cancelBookingIntoDB,
 };
