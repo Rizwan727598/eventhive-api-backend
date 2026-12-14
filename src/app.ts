@@ -15,6 +15,7 @@ import globalErrorHandler from "./middleware/error.middleware.js";
 // Our route modules
 import { authRoute } from "./modules/auth/auth.route.js";
 import { eventRoute } from "./modules/event/event.route.js";
+import { bookingRoute } from "./modules/booking/booking.route.js";
 
 // ---------- App ----------
 const app: Application = express();
@@ -37,6 +38,7 @@ app.get("/", (req: Request, res: Response) => {
 // ---------- Routes ----------
 app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/events", eventRoute);
+app.use("/api/v1/bookings", bookingRoute);
 
 // ---------- Not found (after all routes) ----------
 app.use(notFound);

@@ -61,4 +61,23 @@ export const initDB = async () => {
     END;
     $$ LANGUAGE plpgsql
   `);
+
+  // run set_updated_at() before every UPDATE, so updated_at changes by itself
+  // drop first, so a restart doesn't crash with "trigger already exists"
+  await pool.query(`
+    DROP TRIGGER IF EXISTS users_set_updated_at ON users;
+    CREATE TRIGGER users_set_updated_at
+    BEFORE UPDATE ON users
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+    DROP TRIGGER IF EXISTS events_set_updated_at ON events;
+    CREATE TRIGGER events_set_updated_at
+    BEFORE UPDATE ON events
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+    DROP TRIGGER IF EXISTS bookings_set_updated_at ON bookings;
+    CREATE TRIGGER bookings_set_updated_at
+    BEFORE UPDATE ON bookings
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+  `);
 };

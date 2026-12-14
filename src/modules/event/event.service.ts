@@ -188,7 +188,7 @@ const updateEventIntoDB = async (
     const result = await client.query<TEvent>(
       `
       UPDATE events
-      SET ${fields.join(", ")}, updated_at = NOW()
+      SET ${fields.join(", ")}
       WHERE id = $${values.length}
       RETURNING *
       `,
@@ -205,9 +205,74 @@ const updateEventIntoDB = async (
   }
 };
 
+const deleteEventFromDB = async (
+  eventId: string | undefined,
+  organizerId: number,
+): Promise<void> => {
+  // id "abc", "0", "-1" -> 400 "Invalid id"
+  const id = parseId(eventId);
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // 1. Check whether the event exists (and lock it until we finish)
+    const eventResult = await client.query<TEvent>(
+      `
+      SELECT * FROM events WHERE id = $1 FOR UPDATE
+      `,
+      [id],
+    );
+
+    const event = eventResult.rows[0];
+    if (!event) {
+      throw new AppError(404, "Event not found");
+    }
+
+    // 2. Only the organizer who created the event can delete it
+    if (event.organizer_id !== organizerId) {
+      throw new AppError(403, "You are not the owner of this event");
+    }
+
+    // 3. Can't delete an event that still has confirmed bookings
+    const bookingResult = await client.query<{ count: string }>(
+      `
+      SELECT COUNT(*) AS count
+      FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed'
+      `,
+      [id],
+    );
+
+    // pg gives COUNT back as a string ("2"), so turn it into a number
+    const confirmedBookings = Number(bookingResult.rows[0]?.count ?? 0);
+
+    if (confirmedBookings > 0) {
+      throw new AppError(400, "Cannot delete event with confirmed bookings");
+    }
+
+    // 4. Delete the event (cancelled bookings go with it by ON DELETE CASCADE)
+    await client.query(
+      `
+      DELETE FROM events WHERE id = $1
+      `,
+      [id],
+    );
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const eventService = {
   createEventIntoDB,
   getAllEventsFromDB,
   getSingleEventFromDB,
   updateEventIntoDB,
+  deleteEventFromDB,
 };
