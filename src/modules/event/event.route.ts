@@ -14,15 +14,12 @@ router.post(
 );
 router.get("/", eventController.getAllEvents);
 router.get("/:id", eventController.getSingleEvent);
+
 router.patch(
   "/:id",
-  auth(USER_ROLE.organizer),
+  auth(),
   validateRequest(updateEventSchema),
   eventController.updateEvent,
 );
-router.delete(
-  "/:id",
-  auth(USER_ROLE.organizer),
-  eventController.deleteEvent,
-);
+router.delete("/:id", auth(), eventController.deleteEvent);
 export const eventRoute = router;
