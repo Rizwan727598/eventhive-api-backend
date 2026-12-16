@@ -2,8 +2,8 @@
 
 Backend API for EventHive, an event and ticket booking platform. Organizers create and manage events, and attendees browse, search and book tickets. Seat counts stay correct automatically when tickets are booked or cancelled.
 
-- **Live API:** `eventhive-api-backend.vercel.app`
-- **Interview video:** `https://drive.google.com/file/d/1Uc-0IiFfyg_Fho0nXTy8ejabEkysF7gN/view?usp=sharing`
+- **Live API:** https://eventhive-api-backend.vercel.app/
+- **Interview video:** https://drive.google.com/file/d/1f_ip21JxYMpAKk2ST-tVXa6WcWiUBhzr/view?usp=sharing
 
 ## Stack
 
