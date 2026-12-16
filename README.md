@@ -2,8 +2,8 @@
 
 Backend API for EventHive, an event and ticket booking platform. Organizers create and manage events, and attendees browse, search and book tickets. Seat counts stay correct automatically when tickets are booked or cancelled.
 
-- **Live API:** `https://your-app.onrender.com` *(replace after deploy)*
-- **Interview video:** `https://drive.google.com/...` *(replace after upload)*
+- **Live API:** `eventhive-api-backend.vercel.app`
+- **Interview video:** `https://drive.google.com/file/d/1Uc-0IiFfyg_Fho0nXTy8ejabEkysF7gN/view?usp=sharing`
 
 ## Stack
 
@@ -79,11 +79,11 @@ The server won't start if any of these is missing, and it tells you which one.
 
 ## Scripts
 
-| Command | Purpose |
-| :--- | :--- |
-| `npm run dev` | Run with tsx in watch mode |
+| Command         | Purpose                       |
+| :-------------- | :---------------------------- |
+| `npm run dev`   | Run with tsx in watch mode    |
 | `npm run build` | Compile TypeScript to `dist/` |
-| `npm start` | Run the compiled server |
+| `npm start`     | Run the compiled server       |
 
 ## Authentication
 
@@ -95,11 +95,13 @@ The server won't start if any of these is missing, and it tells you which one.
 ## Response format
 
 **Success**
+
 ```json
 { "success": true, "message": "Operation description", "data": {} }
 ```
 
 **Validation error**
+
 ```json
 {
   "success": false,
@@ -109,6 +111,7 @@ The server won't start if any of these is missing, and it tells you which one.
 ```
 
 **Other errors**
+
 ```json
 { "success": false, "message": "Insufficient available seats for this event" }
 ```
@@ -117,18 +120,18 @@ The server won't start if any of these is missing, and it tells you which one.
 
 Base URL: `/api/v1`
 
-| # | Method | Route | Access | Success |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | POST | `/auth/signup` | Public | 201 |
-| 2 | POST | `/auth/login` | Public | 200 |
-| 3 | POST | `/events` | Organizer | 201 |
-| 4 | GET | `/events` | Public | 200 |
-| 5 | GET | `/events/:id` | Public | 200 |
-| 6 | PATCH | `/events/:id` | Event owner | 200 |
-| 7 | DELETE | `/events/:id` | Event owner | 200 |
-| 8 | POST | `/bookings` | Attendee or organizer | 201 |
-| 9 | GET | `/bookings` | Any logged-in user | 200 |
-| 10 | PATCH | `/bookings/:id/cancel` | Booking owner | 200 |
+| #   | Method | Route                  | Access                | Success |
+| :-- | :----- | :--------------------- | :-------------------- | :------ |
+| 1   | POST   | `/auth/signup`         | Public                | 201     |
+| 2   | POST   | `/auth/login`          | Public                | 200     |
+| 3   | POST   | `/events`              | Organizer             | 201     |
+| 4   | GET    | `/events`              | Public                | 200     |
+| 5   | GET    | `/events/:id`          | Public                | 200     |
+| 6   | PATCH  | `/events/:id`          | Event owner           | 200     |
+| 7   | DELETE | `/events/:id`          | Event owner           | 200     |
+| 8   | POST   | `/bookings`            | Attendee or organizer | 201     |
+| 9   | GET    | `/bookings`            | Any logged-in user    | 200     |
+| 10  | PATCH  | `/bookings/:id/cancel` | Booking owner         | 200     |
 
 ### 1. Signup
 
@@ -146,6 +149,7 @@ Base URL: `/api/v1`
 ```
 
 **201**
+
 ```json
 {
   "success": true,
@@ -175,6 +179,7 @@ Base URL: `/api/v1`
 ```
 
 **200**
+
 ```json
 {
   "success": true,
@@ -205,11 +210,12 @@ Base URL: `/api/v1`
   "date": "2026-12-10T10:00:00.000Z",
   "location": "Dhaka Tech Hub",
   "total_seats": 50,
-  "price": 1500.00
+  "price": 1500.0
 }
 ```
 
 **201**
+
 ```json
 {
   "success": true,
@@ -242,6 +248,7 @@ Base URL: `/api/v1`
 `search` is optional and matches part of the title or description, case-insensitive. Results are newest first.
 
 **200**
+
 ```json
 {
   "success": true,
@@ -272,6 +279,7 @@ No results return `200` with `"data": []`.
 `GET /api/v1/events/:id` · Public
 
 **200**
+
 ```json
 {
   "success": true,
@@ -314,6 +322,7 @@ Send at least one of: `title`, `description`, `category`, `date`, `location`, `t
 ```
 
 **200**
+
 ```json
 {
   "success": true,
@@ -344,6 +353,7 @@ Send at least one of: `title`, `description`, `category`, `date`, `location`, `t
 `DELETE /api/v1/events/:id` · Organizer who created the event
 
 **200**
+
 ```json
 {
   "success": true,
@@ -368,6 +378,7 @@ An event with confirmed bookings can't be deleted. Cancelled bookings are remove
 ```
 
 **201**
+
 ```json
 {
   "success": true,
@@ -394,6 +405,7 @@ An event with confirmed bookings can't be deleted. Cancelled bookings are remove
 `GET /api/v1/bookings` · Any logged-in user (returns only their own bookings, newest first)
 
 **200**
+
 ```json
 {
   "success": true,
@@ -425,6 +437,7 @@ No bookings return `200` with `"data": []`.
 `PATCH /api/v1/bookings/:id/cancel` · User who owns the booking
 
 **200**
+
 ```json
 {
   "success": true,
@@ -448,16 +461,16 @@ The cancelled tickets are added back to the event's `available_seats`.
 
 ## Status codes
 
-| Code | Meaning |
-| :--- | :--- |
-| 200 | Successful GET, PATCH or DELETE |
-| 201 | Resource created |
-| 400 | Validation error or business rule failed |
-| 401 | Missing, invalid or expired token |
-| 403 | Wrong role, or not the owner |
-| 404 | Resource not found |
-| 409 | Duplicate email or booking already cancelled |
-| 500 | Unexpected server error |
+| Code | Meaning                                      |
+| :--- | :------------------------------------------- |
+| 200  | Successful GET, PATCH or DELETE              |
+| 201  | Resource created                             |
+| 400  | Validation error or business rule failed     |
+| 401  | Missing, invalid or expired token            |
+| 403  | Wrong role, or not the owner                 |
+| 404  | Resource not found                           |
+| 409  | Duplicate email or booking already cancelled |
+| 500  | Unexpected server error                      |
 
 ## Deployment
 
